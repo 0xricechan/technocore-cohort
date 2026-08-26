@@ -1,0 +1,26 @@
+[
+ {
+  "name": "A",
+  "from": null,
+  "to": "2026-08-24T10:09:00Z",
+  "desc": "before the first public announcement tweet"
+ },
+ {
+  "name": "B",
+  "from": "2026-08-24T10:09:00Z",
+  "to": "2026-08-24T12:33:00Z",
+  "desc": "after the announcement, before the widely shared how-to thread"
+ },
+ {
+  "name": "C",
+  "from": "2026-08-24T12:33:00Z",
+  "to": "2026-08-25T08:15:00Z",
+  "desc": "after the how-to thread"
+ },
+ {
+  "name": "D",
+  "from": "2026-08-25T08:15:00Z",
+  "to": null,
+  "desc": "after rewards were tied to specific tasks and a testnet faucet"
+ }
+]
