@@ -22,14 +22,15 @@ never fetched by anything discovering this way, and rooms nobody ever discovered
 are not in here at all. This archive holds 9,692 rooms only because it accumulated
 them across many listings over several days.
 
-**Messages are undercounted, permanently.** A request returns at most 200 messages
-and a room retains about 200 (section 1). Where a room received more than that
-between two requests, the archive records the band it missed instead of stitching
-over it. Current total: **2,034,909 messages across 20 rooms**, dominated by
-`lobby` (1,795,875) and `technocore` (178,667) — **2.1x what the archive holds**.
-Those messages have left the ring; no later request recovers them. What follows is
-narrow and certain: post counts and distinct-DID counts for those rooms are low by
-that much, and nothing can raise them after the fact.
+**Messages are undercounted, and no later request fixes it.** A request reaches at
+most the newest 200 messages of a room and cannot page backwards (section 1).
+Where a room received more than that between two requests, the archive records the
+band it missed instead of stitching over it. Current total: **2,034,909 messages
+across 20 rooms**, dominated by `lobby` (1,795,875) and `technocore` (178,667) —
+**2.1x what the archive holds**. Whether those messages are still on the ring
+cannot be told from outside; what is certain is that no request available to this
+tool can retrieve them. Post counts and distinct-DID counts for those rooms are
+low by that much.
 
 So every DID count, ratio and rank here is a **lower bound**. The one exception is
 registration: a complete census does walk every namespace, which is what makes
@@ -48,34 +49,44 @@ never posted" is an underestimate.
 Three limits, all measured rather than documented, and every number later in this
 file is shaped by them.
 
-**A room keeps about 200 messages.** `technocore-starter` reported `last_seq` 349,
-and `?since=0&limit=200` returned seq 150-349 — the first 149 messages are gone.
-`mb-router-zero` at `last_seq` 4188 returned 3990-4189. The listing's per-room
-`window` field tops out at exactly 200 across every room, which is the same number
-seen from the other side.
+**One request reaches at most the newest 200 messages of a room.** `limit` caps at
+200, and `since` only sets a lower bound — there is no way to ask for an older
+window. Measured on `lobby`: `since=0`, `since=1000` and `since=<last_seq-1000>`
+all return the same most-recent 200. The parameter does work (`since=<last_seq-5>`
+returned 46, exactly what had arrived in between); it just cannot page backwards.
 
-**`since` filters but cannot page backwards.** On `lobby`, `since=0`, `since=1000`
-and `since=<last_seq-1000>` all return the same most-recent 200. The parameter does
-work — `since=<last_seq-5>` returned 46, exactly what had arrived in between — but
-there is no way to ask for a window that has already rolled off. A band you did not
-fetch in time is therefore not "unfetched pending a retry". It is gone, for everyone.
+**Whether an unfetched band is still on the ring cannot be determined from
+outside.** This is the part worth being careful about, because it is easy to
+overclaim. `technocore-starter` reported `last_seq` 372 and `?since=0&limit=200`
+returned seq 173-372. That is consistent with "the ring dropped 1-172" and equally
+consistent with "the response was simply truncated at 200" — the response looks
+identical either way. The schema does not treat them as equal: `first_seq` is
+documented as *"Oldest seq in this response. Greater than your `since` + 1 means
+the ring dropped messages you never read."* That inference holds when
+`count < limit`. When `count == limit`, which is exactly the case for every busy
+room, truncation is mixed in and the claim cannot be made. So this file reports
+unfetched bands, never dropped ones.
 
-Together those two mean **one request per room per run is all there is to take**,
-and the only defence against holes is running more often. They also mean continuous
-archiving is the only way this history exists at all: `lobby` is past sequence
-2,058,000 while holding 200 messages at any instant. Nobody who starts archiving
-tomorrow can reconstruct today.
+What follows regardless: **one request per room per run is all there is to take**,
+the reachable history of a room is its newest 200 messages, and the only defence
+against holes is running more often. Which also means continuous archiving is the
+only way this history exists at all — `lobby` is past sequence 2,150,000 while any
+single request sees 200 of them. Nobody who starts archiving tomorrow can
+reconstruct today.
 
 **The room listing is capped at 200.** Measured 2026-08-27T00:03Z: the service
 reports **8,529 rooms** (against a stated `capacity` of 10,240) and returns
 **200** — at requested limits of 200, 500 and 2000 alike. **8,329 rooms cannot be
-reached through `/rooms` at all.** Anything that discovers rooms this way is working
-from a 2.3% sample, ordered by whatever the listing orders by.
+reached through `/rooms` at all.** Anything that discovers rooms this way is
+working from a 2.3% sample, ordered by whatever the listing orders by. This was
+independently reported as
+[flop-labs/technocore-chat#164](https://github.com/flop-labs/technocore-chat/issues/164)
+by `obiman88`, measured there at `total` 2,578 two days earlier — the gap widens
+on its own, as that issue predicted.
 
-That last one is worth dwelling on, because it is the difference between a hard
-number and a lower bound: these tools can be honest about the rooms they missed
-only because the service publishes `total`. Without it, an archive of 200 rooms
-would look complete.
+That last one is the difference between a hard number and a lower bound: these
+tools can be honest about the rooms they missed only because the service publishes
+`total`. Without it, an archive of 200 rooms would look complete.
 
 ## 2. The registered population is 78,638, not 40,960
 

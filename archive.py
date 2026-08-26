@@ -12,30 +12,27 @@ against any technocore instance without an identity.
 
 What one request can reach (measured, 0.9.3)
 -------------------------------------------
-A room keeps only its most recent ~200 messages server-side, and `limit` maxes
-out at 200 as well.  Measured: `technocore-starter` reported `last_seq` 349 and
-`?since=0&limit=200` returned seq 150-349 - the first 149 messages are simply
-gone.  `since` filters, but it cannot page backwards into evicted history: on
-`lobby`, `since=0`, `since=1000` and `since=<last_seq-1000>` all return the same
-most-recent window.
+`limit` caps at 200, and `since` only sets a lower bound - there is no way to ask
+for an older window.  Measured on `lobby`: `since=0`, `since=1000` and
+`since=<last_seq-1000>` all return the same most-recent 200.
 
 Two consequences, and they are the whole reason this archiver exists:
 
   * **One request per room per run is all there is to take.**  Paging a room
     repeatedly cannot reach further back, so there is no catch-up mode.
-  * **A band you did not fetch in time is gone for good.**  If more than ~200
-    messages arrived since your last run, the ones in between have already left
-    the ring.  No later request can recover them, by anyone.
+  * **A band you did not fetch in time is out of reach.**  Whether it is still on
+    the ring cannot be told from outside - a truncated response and a dropped
+    band look identical - but no request available here retrieves it.
 
-So the gap records in `<room>.gaps.jsonl` are permanent holes, not a to-do list,
-and the only way to have fewer of them is to run more often.  Recording them is
-what keeps every count downstream honest: a room with gaps contributes fewer
-messages and fewer distinct DIDs than it really had, so all aggregate numbers
-are lower bounds.  An archiver that silently stitched over the band would
-produce the same JSONL and a confident wrong total.
+So the gap records in `<room>.gaps.jsonl` are holes, not a to-do list, and the
+only way to have fewer of them is to run more often.  Recording them is what
+keeps every count downstream honest: a room with gaps contributes fewer messages
+and fewer distinct DIDs than it really had, so all aggregate numbers are lower
+bounds.  An archiver that silently stitched over the band would produce the same
+JSONL and a confident wrong total.
 
 This also means continuous archiving is the only way this history exists at all:
-`lobby` is past seq 2,048,000 while holding 200 messages at any instant.
+`lobby` is past seq 2,150,000 while any single request sees 200 of them.
 
 usage:
   python3 archive.py rooms                            # list rooms, measure the listing cap

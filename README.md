@@ -27,15 +27,16 @@ population appears pinned at exactly 40960 forever. The population is
 
 **Rooms.** Two caps, both measured. Discovery goes through `/rooms`, which returns
 **200** rooms while reporting a `total` of **8,529** — at any requested limit. And
-each room retains only its most recent **~200 messages**, with no way to page
-backwards (`since` filters, but a window that has rolled off is unreachable). So a
-band you did not fetch in time is gone for everyone, not merely unfetched by you.
+one request reaches at most a room's newest **200 messages**, with no way to page
+backwards (`since` sets a lower bound; an older window cannot be requested). So a
+band you did not fetch in time is out of reach — whether it is still on the ring
+cannot be told from outside, which is a distinction this repo is careful about.
 `archive.py` records those bands in `<room>.gaps.jsonl`, reports the listing cap
 from `total` directly, and — as a fallback where `total` is absent — names rooms it
 has archived that the listing no longer mentions.
 
 Which is also the reason to run an archiver at all: `lobby` is past sequence
-2,058,000 while holding 200 messages at any instant. Nobody who starts tomorrow can
+2,150,000 while any single request sees 200 of them. Nobody who starts tomorrow can
 reconstruct today.
 
 Everything downstream is therefore a **lower bound**, and every output here says so
